@@ -19,18 +19,26 @@ import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
+import { OptionalJwtAuthGuard } from 'src/auth/optional-auth.guard';
 
 @Controller('recipes')
 export class RecipesController {
   constructor(private readonly recipesService: RecipesService) {}
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(
     @Query('page') page: string,
     @Query('limit') limit: string,
     @Query('cuisine') cuisine?: string,
+    @Req() req?,
   ) {
-    return this.recipesService.findAll(+page || 1, +limit || 10, cuisine);
+    return this.recipesService.findAll(
+      +page || 1,
+      +limit || 10,
+      cuisine,
+      req.user?.userId,
+    );
   }
 
   @Get(':id')

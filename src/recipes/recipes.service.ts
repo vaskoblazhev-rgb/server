@@ -15,7 +15,12 @@ export class RecipesService {
     @InjectRepository(Recipe) private recipeRepository: Repository<Recipe>,
   ) {}
 
-  async findAll(page: number = 1, limit: number = 10, cuisine?: string) {
+  async findAll(
+    page: number = 1,
+    limit: number = 10,
+    cuisine?: string,
+    userId?: number,
+  ) {
     const query = this.recipeRepository
       .createQueryBuilder('recipe')
       .leftJoinAndSelect('recipe.author', 'author');
@@ -26,12 +31,36 @@ export class RecipesService {
       });
     }
 
+    if (userId) {
+      query
+        .leftJoin(
+          'bookmark',
+          'bookmark',
+          'bookmark.recipeId = recipe.id AND bookmark.userId = :userId',
+          { userId },
+        )
+        .addSelect(
+          'CASE WHEN bookmark.id IS NOT NULL THEN true ELSE false END',
+          'recipe_isBookmarked',
+        );
+    }
+
     query.skip((page - 1) * limit).take(limit);
 
-    const [recipes, total] = await query.getManyAndCount();
+    const [rawAndEntities, total] = await Promise.all([
+      query.getRawAndEntities(),
+      query.getCount(),
+    ]);
+
+    const { raw, entities } = rawAndEntities;
+
+    const data = entities.map((recipe, index) => ({
+      ...recipe,
+      isBookmarked: userId ? raw[index]?.recipe_isBookmarked === true : false,
+    }));
 
     return {
-      data: recipes,
+      data,
       total,
       page,
       lastPage: Math.ceil(total / limit),

@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import { User } from 'src/users/entities/user.entity';
 import { Review } from 'src/reviews/entities/review.entity';
+import { Bookmark } from 'src/bookmarks/entities/bookmark.entity';
 
 @Entity()
 export class Recipe {
@@ -44,4 +45,7 @@ export class Recipe {
 
   @OneToMany(() => Review, (review) => review.recipe)
   reviews: Review[];
+
+  @OneToMany(() => Bookmark, (bookmark) => bookmark.recipe)
+  bookmarks: Bookmark[];
 }
